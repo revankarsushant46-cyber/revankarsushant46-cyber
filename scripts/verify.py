@@ -1,45 +1,39 @@
 from pathlib import Path
-import re
-import xml.etree.ElementTree as ET
-from urllib.parse import urlparse
-
-root = Path(__file__).resolve().parents[1]
-readme = (root / 'README.md').read_text()
-images = re.findall(r'<img\s+src="([^"]+)"[^>]*alt="([^"]+)"', readme)
-assets = sorted((root / 'assets').glob('*.svg'))
-assert len(images) == 5 and len(assets) == 6
-assert '<source media="(prefers-reduced-motion: reduce)" srcset="assets/studio-still.svg"' in readme
-assert {p for p, alt in images} | {'assets/studio-still.svg'} == {str(p.relative_to(root)) for p in assets}
-assert all(alt.strip() for _, alt in images)
-svg = '{http://www.w3.org/2000/svg}'
-allowed = {'svg','title','desc','defs','style','linearGradient','radialGradient','stop','filter','feDropShadow','g','path','ellipse','circle','rect','text'}
-for p in assets:
-    tree = ET.parse(p)
-    t = tree.getroot()
-    assert t.tag == svg + 'svg'
-    assert t.find(svg+'title') is not None and t.find(svg+'desc') is not None
-    x,y,w,h = map(float,t.attrib['viewBox'].split())
-    assert x==0 and y==0 and w==int(t.attrib['width']) and h==int(t.attrib['height'])
-    assert w==960 and h>0
-    assert p.stat().st_size < 30000
-    ids = [e.attrib['id'] for e in t.iter() if 'id' in e.attrib]
-    assert len(ids)==len(set(ids))
-    for e in t.iter():
-        assert e.tag.removeprefix(svg) in allowed
+import re,xml.etree.ElementTree as ET
+from PIL import Image
+root=Path(__file__).resolve().parents[1]
+readme=(root/'README.md').read_text()
+assert readme.count('<picture>')==1 and readme.count('<img ') == 1
+assert readme.count('<source ') == 3
+assert all(s in readme for s in ('Sushant R Revankar','RV College of Engineering','Second-year CSE','Art and technology are more fun together.'))
+assert 'github.com' not in readme and 'http' not in readme and 'project' not in readme.lower()
+files=sorted((root/'assets').glob('*.svg'))
+assert len(files)==4
+assert {str(p.relative_to(root)) for p in files}==set(re.findall(r'(?:src|srcset)="([^"]+)"',readme))
+svg='{http://www.w3.org/2000/svg}'
+for p in files:
+    tree=ET.parse(p); node=tree.getroot()
+    assert node.tag==svg+'svg' and node.attrib['shape-rendering']=='crispEdges'
+    assert node.find(svg+'title').text=='Sushant R Revankar'
+    assert node.find(svg+'desc') is not None
+    for e in node.iter():
+        assert e.tag.removeprefix(svg) in {'svg','title','desc','rect','path','style','defs','use'}
         for k,v in e.attrib.items():
             assert not k.lower().startswith('on')
-            assert 'http:' not in v and 'https:' not in v and 'javascript:' not in v
-            for ref in re.findall(r'url\(#([^)]*)\)', v):
-                assert ref in ids
-    st=t.find(svg+'style').text
-    if p.name == 'studio-still.svg':
-        assert 'animation' not in st and '@keyframes' not in st
+            assert not any(t in v for t in ('https:','http:','javascript:'))
+            if k in ('fill','stroke'): assert v in ('#ffffff','#000000')
+            if k in ('href','xlink:href'): assert v.startswith('#')
+            assert k not in ('opacity','fill-opacity','stroke-opacity')
+    styles=node.find(svg+'style')
+    if 'still' in p.name:
+        assert styles is None
     else:
-        assert 'prefers-reduced-motion' in st
-    assert '@import' not in st
-assert 'http://' not in readme
-urls = re.findall(r'https://[^\s)"><]+',readme)
-assert all(urlparse(url).netloc == 'github.com' for url in urls)
-assert all(urlparse(url).path.startswith('/revankarsushant46-cyber') for url in urls)
-assert not any('Liftline' in x or 'local-voice-lab' in x for x in urls)
-print(f'PASS: {len(assets)} SVGs; all local, accessible, no scripts/network dependencies; README links restricted to approved public account projects.')
+        assert 'prefers-reduced-motion' in styles.text
+        assert 'opacity' not in styles.text and 'steps(1,end)' in styles.text
+        assert sum('scene' in e.attrib.get('class','').split() for e in node.iter())==24
+        assert sum('thought' in e.attrib.get('class','').split() for e in node.iter())==39
+for f in ('still-preview.png','mobile-preview.png'):
+    p=root/f
+    if p.exists():
+        assert set(Image.open(p).getdata()) <= {0,255}
+print('PASS: one profile panel, four local responsive assets, binary palette, no projects, motion frames and static fallback.')

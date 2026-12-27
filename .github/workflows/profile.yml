@@ -17,8 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check reproducible local SVG assets
+      - name: Check reproducible one-bit art
         run: |
+          pip install Pillow==13.0.0
           python scripts/build_assets.py
           git diff --exit-code -- assets
           python scripts/verify.py
@@ -26,10 +27,10 @@ jobs:
         run: |
           pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
-      - name: Render and verify responsive artwork
+      - name: Render and verify exact responsive pixel artwork
         run: python scripts/browser_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: profile-artwork-captures
+          name: pixel-profile-captures
           path: browser-captures/
