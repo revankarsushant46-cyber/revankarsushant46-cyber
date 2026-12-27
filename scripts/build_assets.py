@@ -166,62 +166,99 @@ def room(t):
     # speaker and headphones hook
     p([(103,120),(120,119),(124,148),(104,149)],3)
     e((108,124,117,133));e((107,136,119,147));e((110,139,116,145))
-    # Chair back, wheels; seated figure is back-facing but right profile is legible.
-    p([(74,178),(106,175),(118,215),(111,235),(81,240),(66,225)],4)
-    p([(78,183),(101,180),(109,214),(104,230),(82,233),(71,223)],1)
-    p([(94,236),(104,236),(104,262),(94,262)],3)
-    l([(99,258),(72,265),(70,267)],2);l([(99,258),(126,265),(128,267)],2)
-    e((65,264,73,271));e((125,264,133,271))
-    # Person's trousers, bent knees and shoes under desk.
-    p([(109,203),(150,201),(180,218),(173,236),(133,232),(111,225)],2)
-    p([(159,224),(174,230),(176,251),(166,260),(153,260),(155,249)],3)
-    p([(165,254),(179,254),(188,260),(184,266),(162,266)],5)
-    l([(165,264),(184,264)])
-    # torso, relaxed hoodie contours and folds
-    p([(105,131),(126,124),(144,131),(152,154),(154,184),(147,208),(112,209),(100,196),(97,155)],3)
-    p([(109,141),(122,137),(141,145),(144,161),(138,195),(116,201),(103,188),(104,157)],1,False)
-    l([(104,157),(100,179),(107,195)]);l([(113,201),(138,203)])
-    l([(123,142),(128,157),(129,169)])
-    # Head, hair silhouette with dithered detail; neck and ear.
-    bob=round(sin(t*2*pi/8))
-    p([(115,124),(115,116+bob),(132,115+bob),(134,128),(140,132),(124,141),(110,133)],4)
-    p([(105,96+bob),(111,84+bob),(127,80+bob),(140,86+bob),(148,97+bob),(146,108+bob),(139,117+bob),(130,125+bob),(116,120+bob),(107,112+bob)],5)
-    p([(106,96+bob),(112,87+bob),(128,83+bob),(138,88+bob),(147,95+bob),(142,98+bob),(134,94+bob),(131,100+bob),(122,104+bob),(118,117+bob),(111,112+bob),(107,107+bob)],0)
-    for x,y in [(112,92),(115,89),(120,87),(127,85),(131,88),(136,90),(111,98),(116,95),(119,93),(123,91),(128,90),(116,101),(120,98),(124,95)]:d.point((x,y+bob),fill=1)
-    p([(133,96+bob),(141,96+bob),(145,101+bob),(148,104+bob),(144,107+bob),(144,113+bob),(137,119+bob),(130,115+bob),(129,108+bob)],5)
-    # eye / spectacles, nose, mouth
-    l([(136,101+bob),(142,101+bob),(141,104+bob),(136,104+bob),(136,101+bob),(129,100+bob)])
-    d.point((140,102+bob),fill=0);l([(139,112+bob),(143,111+bob)])
-    e((125,105+bob,132,112+bob))
-    d.point((128,108+bob),fill=1)
-    # Sleeve and forearm onto keyboard move with steady typing.
-    hand=round(sin(t*2*pi*2.5))
-    p([(135,143),(146,142),(154,153),(166,164),(185,165+hand),(188,171+hand),(166,175),(149,169),(139,160)],3)
-    l([(141,151),(151,162),(166,169)])
-    p([(183,165+hand),(192,165+hand),(197,168+hand),(200,171+hand),(196,173+hand),(185,170+hand)],8)
-    d.point((197,169+hand),fill=0)
-    p([(148,149),(153,148),(163,157),(185,159-hand),(190,163-hand),(185,166-hand),(162,166),(153,160)],2)
-    p([(184,159-hand),(191,158-hand),(196,161-hand),(196,164-hand),(187,165-hand)],8)
-    # companion dot cloud: a wide ellipse orbiting above and around focus.
-    # Small clusters form a distinct pet-like cloud, not a network diagram.
+    # Back-facing developer seated at the desk; viewed from the room behind them.
+    # Feet rest on the floor, knees bend forward underneath the desktop; the
+    # chair is drawn in front of the torso because it really supports the sitter.
+    # Trousers and feet are mostly occluded by desk and chair, as in a rear view.
+    p([(151,202),(167,205),(176,238),(167,259),(157,263),(151,254),(154,235),(144,218)],2)
+    p([(183,205),(200,204),(208,228),(211,251),(205,263),(194,263),(191,250),(190,233),(179,218)],2)
+    p([(153,254),(166,254),(172,262),(169,268),(149,268),(145,265)],4)
+    p([(194,254),(206,253),(216,261),(216,266),(192,268),(189,264)],4)
+    l([(149,266),(169,266)]);l([(193,266),(214,265)])
+    # Seat cushion behind the knees, with front legs / base castors.
+    p([(135,212),(200,210),(209,221),(202,234),(140,235),(128,225)],3)
+    p([(137,219),(201,219),(202,230),(139,231)],1)
+    # Chair gas piston, five-star base in perspective, hidden behind backrest.
+    p([(166,231),(176,231),(176,257),(166,257)],5)
+    for target in [(136,263),(155,270),(185,270),(209,263),(171,246)]:
+        l([(171,257),target],2)
+        x,y=target;d.ellipse((x-3,y-1,x+4,y+5),fill=0,outline=1)
+    # Back of hoodie, broad but relaxed shoulders and coherent neck.
+    shift=round(sin(t*2*pi/8))
+    p([(145,137),(158,130),(170,127),(183,129),(194,137),(200,154),(198,179),(193,216),(145,216),(139,186),(137,156)],3)
+    p([(150,141),(160,136),(180,136),(191,142),(194,172),(187,204),(150,204),(143,169)],1,False)
+    # Shoulder seam and draped fabric folds; silhouette is never face-on.
+    l([(145,139),(153,145),(158,151)]);l([(191,139),(184,145),(180,151)])
+    l([(143,157),(146,177),(154,186)]);l([(194,157),(191,177),(183,186)])
+    l([(157,195),(164,200),(177,200),(185,194)])
+    # Neck is visible ONLY under the back of the head.
+    p([(160,118+shift),(178,118+shift),(179,131),(183,136),(178,141),(161,141),(155,135),(160,130)],4)
+    # Rear-facing head with taper at nape, dark hair and dense directional dither.
+    hair=[(151,96+shift),(154,88+shift),(163,84+shift),(176,85+shift),(184,89+shift),(189,97+shift),(189,109+shift),(185,118+shift),(178,125+shift),(161,125+shift),(154,118+shift),(151,108+shift)]
+    p(hair,2)
+    # Interior locks and contour; no eyes, ears in profile, nose or mouth.
+    d.polygon([(153,98+shift),(157,91+shift),(164,87+shift),(176,88+shift),(183,92+shift),(186,101+shift),(185,111+shift),(180,119+shift),(175,123+shift),(162,123+shift),(155,116+shift),(153,107+shift)],fill=0)
+    for pts in [[(155,99),(159,91),(166,89)],[(160,99),(166,94),(173,93)],[(164,104),(171,97),(179,97)],[(158,106),(164,100)],[(173,105),(180,100),(184,101)],[(155,111),(159,106)],[(164,111),(170,107)],[(174,114),(180,108),(185,106)],[(159,116),(166,115)],[(166,120),(174,116)],[(176,121),(181,116)]]:
+        l([(x,y+shift) for x,y in pts])
+    # The raised hood rests against upper back, behind the neck.
+    p([(151,131),(161,137),(177,137),(187,132),(190,140),(183,148),(170,154),(157,149),(149,141)],2)
+    l([(156,139),(163,143),(176,144),(184,138)])
+    # Left and right upper arms angle OUT from shoulder, then forearms extend
+    # forward to the distinct keyboard left/right halves. The desk occludes
+    # knees, and the backrest occludes the lower torso.
+    tap=round(sin(t*2*pi*2.5))
+    p([(143,143),(148,151),(142,169),(151,176),(173,168+tap),(179,171+tap),(176,177+tap),(149,185),(137,182),(132,172),(135,154)],3)
+    l([(137,159),(136,174),(142,179),(150,180),(169,173+tap)])
+    p([(172,168+tap),(179,166+tap),(186,167+tap),(193,170+tap),(192,173+tap),(183,173+tap),(178,177+tap),(173,174+tap)],7)
+    # Right arm reaches to keyboard right. Its silhouette follows the right shoulder.
+    p([(192,144),(199,148),(205,163),(212,171),(229,166-tap),(236,169-tap),(236,175-tap),(210,182),(199,176),(191,164)],3)
+    l([(198,154),(202,165),(211,177),(226,172-tap)])
+    p([(228,166-tap),(236,163-tap),(242,165-tap),(247,169-tap),(245,172-tap),(237,171-tap),(232,175-tap)],7)
+    # Chair backrest from rear. It is centered on the person's spine and
+    # overlaps lower shoulder blades/waist, unmistakably supporting the body.
+    p([(136,172),(144,165),(160,163),(183,163),(197,168),(202,177),(201,215),(195,226),(142,226),(133,218),(131,180)],5)
+    p([(138,178),(145,170),(160,168),(183,168),(194,173),(198,180),(197,212),(192,220),(143,220),(137,214)],1)
+    # Rear support and mesh rows add a rounded, tangible contour.
+    for y in range(179,213,4):
+        for x in range(145,191,4):
+            if (x+y)%9!=0:d.point((x,y),fill=1)
+    l([(145,175),(158,172),(184,172),(191,176)])
+    p([(162,215),(179,215),(180,231),(163,231)],3)
+    l([(166,219),(175,219)])
+    # armrests connect seat to the chair, not to the body or desk.
+    p([(127,191),(135,188),(142,192),(139,197),(129,198),(124,195)],4)
+    p([(127,198),(133,198),(135,219),(130,219)],2)
+    p([(200,190),(211,187),(217,191),(216,196),(204,198),(199,195)],4)
+    p([(208,197),(214,197),(211,220),(205,221)],2)
+    # Dot's actual puffy cloud identity: white scalloped blob, two vertical
+    # dark oval eyes, no mouth. It floats on a small loop in the clear area
+    # between bookshelf and developer, never crossing face or source text.
     theta=2*pi*t/16
-    cx=119+round(40*cos(theta));cy=74+round(19*sin(theta))
-    for i in range(45):
-        a=i*2.39996;rad=(i%7+1)*1.9
-        x=cx+round(cos(a+theta*2)*rad);y=cy+round(sin(a+theta*2)*rad*.7)
+    cx=105+round(13*cos(theta));cy=82+round(9*sin(theta))
+    # white scalloped silhouette made from overlapping soft lobes, rasterized
+    # directly on the binary grid. Slight asymmetric bob looks organic.
+    for bx,by,BX,BY in [(-16,-6,-2,9),(-12,-13,3,4),(-3,-16,12,2),(7,-11,20,7),(10,-4,24,11),(1,0,18,15),(-11,0,7,15),(-19,-1,-6,12)]:
+        d.ellipse((cx+bx,cy+by,cx+BX,cy+BY),fill=1)
+    d.rectangle((cx-10,cy-4,cx+14,cy+8),fill=1)
+    # blink once in each orbit while retaining two separate dark eyes.
+    if 7.4<t<7.6:
+        d.line((cx-5,cy+1,cx-2,cy+1),fill=0,width=2);d.line((cx+8,cy+1,cx+11,cy+1),fill=0,width=2)
+    else:
+        d.ellipse((cx-5,cy-4,cx-1,cy+4),fill=0)
+        d.ellipse((cx+7,cy-4,cx+11,cy+4),fill=0)
+    # Motion trail and a discrete assistant-to-editor pulse every four seconds.
+    for i in range(4):
+        a=theta-i*.27;x=105+round(18*cos(a));y=82+round(14*sin(a))+20
         d.point((x,y),fill=1)
-        if i in (4,12,22,35,40):d.rectangle((x,y,x+1,y+1),fill=1)
-    # satellite specks trailing cloud and friendly pulse to screen.
-    for i in range(7):
-        ang=theta-i*.22;x=119+round(35*cos(ang));y=78+round(18*sin(ang));d.point((x,y),fill=1)
-    # Once each 4sec, a discrete message pulses toward editor.
     u=t%4
     if u<1.7:
-        for i in range(5):
-            a=(u/1.7-i*.095)
+        for i in range(6):
+            a=u/1.7-i*.10
             if 0<=a<=1:
-                x=round(cx+(215-cx)*a);y=round(cy+(94-cy)*a-14*sin(pi*a));d.point((x,y),fill=1)
-                if i==0:l([(x-1,y),(x+1,y)]);l([(x,y-1),(x,y+1)])
+                x=round(cx+21+(215-cx-21)*a);y=round(cy+(94-cy)*a-23*sin(pi*a))
+                d.point((x,y),fill=1)
+                if i==0:
+                    l([(x-2,y),(x+2,y)]);l([(x,y-2),(x,y+2)])
     return im
 def scene(t,mobile=False):
     # An actual room loop with quiet time-lapse reset crossing midnight. 
@@ -242,7 +279,7 @@ def generate(mobile):
     suffix='-mobile' if mobile else '';size=tuple(v*2 for v in dimensions(mobile))
     frames=[scene(i/FPS,mobile).resize(size,Image.Resampling.NEAREST).convert('L').point(lambda x:1 if x else 0).convert('P') for i in range(FRAME_COUNT)]
     for f in frames:f.putpalette([0,0,0,255,255,255]+[0,0,0]*254)
-    frames[0].save(ROOT/'assets'/f'after-midnight{suffix}.gif',save_all=True,append_images=frames[1:],duration=DELAY,loop=0,optimize=True,disposal=1)
-    scene(7,mobile).resize(size,Image.Resampling.NEAREST).save(ROOT/'assets'/f'after-midnight{suffix}-still.png')
+    frames[0].save(ROOT/'assets'/f'after-midnight-cloud{suffix}.gif',save_all=True,append_images=frames[1:],duration=DELAY,loop=0,optimize=True,disposal=1)
+    scene(7,mobile).resize(size,Image.Resampling.NEAREST).save(ROOT/'assets'/f'after-midnight-cloud{suffix}-still.png')
 if __name__=='__main__':
     for phone in (False,True):generate(phone)
