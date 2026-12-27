@@ -4,7 +4,7 @@ from random import Random
 from math import sin,cos,pi
 from PIL import Image,ImageDraw,ImageFont
 ROOT=Path(__file__).resolve().parents[1]
-FPS=10; FRAME_COUNT=160; DELAY=[100]*FRAME_COUNT
+FPS=20; FRAME_COUNT=320; DELAY=[50]*FRAME_COUNT
 BAYER=((0,8,2,10),(12,4,14,6),(3,11,1,9),(15,7,13,5))
 def dimensions(mobile): return (420,430) if mobile else (420,370)
 def ink(im,xy,s,size=11):
@@ -21,6 +21,86 @@ def pat(im,points,level,edge=False):
     if edge:d.line(points+[points[0]],fill=1)
 def box(im,b,level=0,edge=True):
     x,y,X,Y=b;pat(im,[(x,y),(X,y),(X,Y),(x,Y)],level,edge)
+# Choreographed flight, not per-frame random noise. Each keyframe supplies
+# orbit angle, elevation above the head, and orbit radius. Quintic ease gives
+# deliberate fast center arcs plus genuinely stationary arrival/departure.
+# Positive depth is in front of the sitter; negative depth is behind.
+KEYS=[
+    (0.0,pi,-23,64), (1.20,pi,-23,64),
+    (2.85,2*pi,-43,78), (4.15,2*pi,-43,78),
+    (5.70,3*pi,-12,73), (7.15,3*pi,-12,73),
+    (8.85,2*pi,-27,114), (10.20,2*pi,-27,114),
+    (11.95,pi,-36,69), (13.05,pi,-36,69),
+    (13.95,1.48*pi,-17,56), (14.35,1.48*pi,-17,56),
+    (15.50,pi,-23,64), (16.0,pi,-23,64)
+]
+def spline(t):
+    t=t%16
+    for i in range(len(KEYS)-1):
+        t0,a0,h0,r0=KEYS[i];t1,a1,h1,r1=KEYS[i+1]
+        if t0<=t<t1:
+            u=(t-t0)/(t1-t0);q=u*u*u*(10+u*(-15+6*u))
+            angle=a0+(a1-a0)*q;h=h0+(h1-h0)*q;r=r0+(r1-r0)*q
+            moving=abs(a1-a0)>.001 or abs(h1-h0)>.001
+            if moving:
+                # Tiny spring overshoot at the end of each movement. Derivatives
+                # are zero at both ends; an ease-in/ease-out is not a snap.
+                spring=sin(2*pi*u)*sin(pi*u)**3
+                angle+=(1 if a1>a0 else -1)*spring*.055
+            z=sin(angle)
+            x=171+cos(angle)*r
+            y=107+h+z*26+1.7*sin(2*pi*t/2)
+            scale=1.0+.22*z
+            return x,y,z,scale,moving,u,a1-a0
+    raise ValueError(t)
+def pose(t):
+    x,y,z,scale,moving,u,direction=spline(t)
+    x0,y0,*_=spline(t-.035);x1,y1,*_=spline(t+.035)
+    vx=(x1-x0)/.07;vy=(y1-y0)/.07
+    # Bank into lateral acceleration/deceleration, with a soft counter-bank on arrival.
+    bank=max(-28,min(28,-vx*.28))
+    if moving:
+        bank+=(-1 if direction>0 else 1)*13*sin(2*pi*u)*sin(pi*u)
+    else:
+        bank+=3*sin(t*2*pi/2)
+    return x,y,z,scale,bank,vx,vy,moving
+def cloud_sprite(t,scale,bank):
+    # Preserve the user's white scalloped silhouette, black oval eyes, no mouth.
+    mask=Image.new('1',(48,38),0);d=ImageDraw.Draw(mask)
+    cx,cy=22,18
+    for bx,by,BX,BY in [(-16,-6,-2,9),(-12,-13,3,4),(-3,-16,12,2),(7,-11,20,7),(10,-4,24,11),(1,0,18,15),(-11,0,7,15),(-19,-1,-6,12)]:
+        d.ellipse((cx+bx,cy+by,cx+BX,cy+BY),fill=1)
+    d.rectangle((cx-10,cy-4,cx+14,cy+8),fill=1)
+    sprite=mask.copy();d=ImageDraw.Draw(sprite)
+    if 3.6<t<3.72 or 6.45<t<6.58 or 12.42<t<12.56:
+        d.line((cx-5,cy+1,cx-2,cy+1),fill=0,width=2);d.line((cx+8,cy+1,cx+11,cy+1),fill=0,width=2)
+    else:
+        d.ellipse((cx-5,cy-4,cx-1,cy+4),fill=0)
+        d.ellipse((cx+7,cy-4,cx+11,cy+4),fill=0)
+    dims=(round(mask.width*scale),round(mask.height*scale))
+    mask=mask.resize(dims,Image.Resampling.NEAREST).rotate(bank,resample=Image.Resampling.NEAREST,expand=True)
+    sprite=sprite.resize(dims,Image.Resampling.NEAREST).rotate(bank,resample=Image.Resampling.NEAREST,expand=True)
+    return sprite,mask
+def draw_cloud(im,t):
+    x,y,z,scale,bank,vx,vy,moving=pose(t);d=ImageDraw.Draw(im)
+    # Small directional motion cues only when the sprite is actually traveling.
+    speed=(vx*vx+vy*vy)**.5
+    if moving and speed>35:
+        for i in range(1,5):
+            xx,yy,*_=spline(t-i*.075)
+            if abs(xx-x)+abs(yy-y)>25:
+                d.point((round(xx),round(yy)),fill=1)
+    # Send a visible pulse from the hovering mascot only, toward editor.
+    u=t%4
+    if not moving and u<1.4:
+        for i in range(5):
+            a=u/1.4-i*.14
+            if 0<=a<=1:
+                xx=round(x+(217-x)*a); yy=round(y+(92-y)*a-12*sin(pi*a))
+                d.point((xx,yy),fill=1)
+                if i==0:d.line((xx-1,yy,xx+1,yy),fill=1);d.line((xx,yy-1,xx,yy+1),fill=1)
+    sprite,mask=cloud_sprite(t,scale,bank)
+    im.paste(sprite,(round(x-sprite.width/2),round(y-sprite.height/2)),mask)
 def room(t):
     # A hand-pixeled, two-point perspective room. Original one-bit shading is spatial dithering.
     im=Image.new('1',(420,290));d=ImageDraw.Draw(im)
@@ -166,6 +246,8 @@ def room(t):
     # speaker and headphones hook
     p([(103,120),(120,119),(124,148),(104,149)],3)
     e((108,124,117,133));e((107,136,119,147));e((110,139,116,145))
+    # Back half of flight is genuinely occluded by the sitter and chair.
+    if pose(t)[2]<-0.04:draw_cloud(im,t)
     # Back-facing developer seated at the desk; viewed from the room behind them.
     # Feet rest on the floor, knees bend forward underneath the desktop; the
     # chair is drawn in front of the torso because it really supports the sitter.
@@ -230,39 +312,12 @@ def room(t):
     p([(127,198),(133,198),(135,219),(130,219)],2)
     p([(200,190),(211,187),(217,191),(216,196),(204,198),(199,195)],4)
     p([(208,197),(214,197),(211,220),(205,221)],2)
-    # Dot's actual puffy cloud identity: white scalloped blob, two vertical
-    # dark oval eyes, no mouth. It floats on a small loop in the clear area
-    # between bookshelf and developer, never crossing face or source text.
-    theta=2*pi*t/16
-    cx=105+round(13*cos(theta));cy=82+round(9*sin(theta))
-    # white scalloped silhouette made from overlapping soft lobes, rasterized
-    # directly on the binary grid. Slight asymmetric bob looks organic.
-    for bx,by,BX,BY in [(-16,-6,-2,9),(-12,-13,3,4),(-3,-16,12,2),(7,-11,20,7),(10,-4,24,11),(1,0,18,15),(-11,0,7,15),(-19,-1,-6,12)]:
-        d.ellipse((cx+bx,cy+by,cx+BX,cy+BY),fill=1)
-    d.rectangle((cx-10,cy-4,cx+14,cy+8),fill=1)
-    # blink once in each orbit while retaining two separate dark eyes.
-    if 7.4<t<7.6:
-        d.line((cx-5,cy+1,cx-2,cy+1),fill=0,width=2);d.line((cx+8,cy+1,cx+11,cy+1),fill=0,width=2)
-    else:
-        d.ellipse((cx-5,cy-4,cx-1,cy+4),fill=0)
-        d.ellipse((cx+7,cy-4,cx+11,cy+4),fill=0)
-    # Motion trail and a discrete assistant-to-editor pulse every four seconds.
-    for i in range(4):
-        a=theta-i*.27;x=105+round(18*cos(a));y=82+round(14*sin(a))+20
-        d.point((x,y),fill=1)
-    u=t%4
-    if u<1.7:
-        for i in range(6):
-            a=u/1.7-i*.10
-            if 0<=a<=1:
-                x=round(cx+21+(215-cx-21)*a);y=round(cy+(94-cy)*a-23*sin(pi*a))
-                d.point((x,y),fill=1)
-                if i==0:
-                    l([(x-2,y),(x+2,y)]);l([(x,y-2),(x,y+2)])
+    # Front half of flight composites in front of the developer and desk.
+    if pose(t)[2]>=-0.04:draw_cloud(im,t)
     return im
 def scene(t,mobile=False):
     # An actual room loop with quiet time-lapse reset crossing midnight. 
-    if t >=15.9:t=0
+    if t >=15.95:t=0
     im=Image.new('1',dimensions(mobile));d=ImageDraw.Draw(im)
     ink(im,(12,9),'Sushant R Revankar',19 if mobile else 16)
     ink(im,(12,32 if mobile else 29),'RV College of Engineering',14 if mobile else 11)
@@ -279,7 +334,7 @@ def generate(mobile):
     suffix='-mobile' if mobile else '';size=tuple(v*2 for v in dimensions(mobile))
     frames=[scene(i/FPS,mobile).resize(size,Image.Resampling.NEAREST).convert('L').point(lambda x:1 if x else 0).convert('P') for i in range(FRAME_COUNT)]
     for f in frames:f.putpalette([0,0,0,255,255,255]+[0,0,0]*254)
-    frames[0].save(ROOT/'assets'/f'after-midnight-cloud{suffix}.gif',save_all=True,append_images=frames[1:],duration=DELAY,loop=0,optimize=True,disposal=1)
-    scene(7,mobile).resize(size,Image.Resampling.NEAREST).save(ROOT/'assets'/f'after-midnight-cloud{suffix}-still.png')
+    frames[0].save(ROOT/'assets'/f'after-midnight-flight{suffix}.gif',save_all=True,append_images=frames[1:],duration=DELAY,loop=0,optimize=True,disposal=1)
+    scene(7,mobile).resize(size,Image.Resampling.NEAREST).save(ROOT/'assets'/f'after-midnight-flight{suffix}-still.png')
 if __name__=='__main__':
     for phone in (False,True):generate(phone)
