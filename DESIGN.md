@@ -1,5 +1,5 @@
-# Monochrome pixel studio
+# The Last Signal
 
-The profile README is one solid black, authored one-bit canvas. Pure white 5×7 bitmap lettering, pixel-level silhouettes and discrete frames only. No gradients, opacity effects, colored graphics, external images, project list or separate prose. The animated scene depicts a small maker turning an idea into a geometric circuit bloom. Three short thoughts are revealed through a binary dither rather than gray fading.
+A 20-second original monochrome pixel mini-film, not a portfolio card. One continuous starfield, with a quiet identity block tucked into the top left. An astronaut drifts toward a broken satellite, repairs its circuitry, sends a signal across space, awakens an orbital ring, and watches the lights become a shooting star.
 
-The reduced-motion source uses the same composed still artwork. All identity and text are in the image's descriptive alt. GitHub's surrounding interface remains its own theme.
+All art and bitmap type are authored on a 1-bit grid with only #000000 and #FFFFFF. The scene is animated at 8 frames per second, with integer 3× nearest-neighbor magnification. A 2-color GIF is self-contained and requires no scripts, external font, or network dependency. Dedicated portrait art and a reduced-motion still retain the story's visual identity and accessible text description. No project showcases or profile metadata changes.
