@@ -1,107 +1,314 @@
+"""Create original 1-bit art as responsive deterministic vector pixels, without fonts or external assets."""
 from pathlib import Path
-from math import sin, cos, pi
+from math import sin, cos, pi, floor
 from xml.sax.saxutils import escape
+from PIL import Image, ImageDraw
+R=Path(__file__).resolve().parents[1]
+W,H=320,198
+# 5x7 pixel glyphs. Lowercase glyphs carry ascenders/descenders within the grid.
+DICT={
+'A':'01110/10001/10001/11111/10001/10001/10001','B':'11110/10001/10001/11110/10001/10001/11110',
+'C':'01111/10000/10000/10000/10000/10000/01111','D':'11110/10001/10001/10001/10001/10001/11110',
+'E':'11111/10000/10000/11110/10000/10000/11111','F':'11111/10000/10000/11110/10000/10000/10000',
+'G':'01111/10000/10000/10111/10001/10001/01111','H':'10001/10001/10001/11111/10001/10001/10001',
+'I':'111/010/010/010/010/010/111','J':'00111/00010/00010/00010/10010/10010/01100',
+'K':'10001/10010/10100/11000/10100/10010/10001','L':'10000/10000/10000/10000/10000/10000/11111',
+'M':'10001/11011/10101/10101/10001/10001/10001','N':'10001/11001/10101/10011/10001/10001/10001',
+'O':'01110/10001/10001/10001/10001/10001/01110','P':'11110/10001/10001/11110/10000/10000/10000',
+'Q':'01110/10001/10001/10001/10101/10010/01101','R':'11110/10001/10001/11110/10100/10010/10001',
+'S':'01111/10000/10000/01110/00001/00001/11110','T':'11111/00100/00100/00100/00100/00100/00100',
+'U':'10001/10001/10001/10001/10001/10001/01110','V':'10001/10001/10001/10001/10001/01010/00100',
+'W':'10001/10001/10001/10101/10101/11011/10001','X':'10001/10001/01010/00100/01010/10001/10001',
+'Y':'10001/10001/01010/00100/00100/00100/00100','Z':'11111/00001/00010/00100/01000/10000/11111',
+'a':'00000/00000/01110/00001/01111/10001/01111','b':'10000/10000/10110/11001/10001/10001/11110',
+'c':'00000/00000/01111/10000/10000/10000/01111','d':'00001/00001/01101/10011/10001/10001/01111',
+'e':'00000/00000/01110/10001/11111/10000/01111','f':'00110/01001/01000/11100/01000/01000/01000',
+'g':'00000/01111/10001/10001/01111/00001/01110','h':'10000/10000/10110/11001/10001/10001/10001',
+'i':'1/0/1/1/1/1/1','j':'001/000/001/001/001/101/010',
+'k':'10000/10000/10010/10100/11000/10100/10010','l':'10/10/10/10/10/10/01',
+'m':'00000/00000/11010/10101/10101/10101/10101','n':'00000/00000/10110/11001/10001/10001/10001',
+'o':'00000/00000/01110/10001/10001/10001/01110','p':'00000/11110/10001/10001/11110/10000/10000',
+'q':'00000/01111/10001/10001/01111/00001/00001','r':'00000/00000/10110/11001/10000/10000/10000',
+'s':'00000/00000/01111/10000/01110/00001/11110','t':'01000/11110/01000/01000/01000/01001/00110',
+'u':'00000/00000/10001/10001/10001/10011/01101','v':'00000/00000/10001/10001/10001/01010/00100',
+'w':'00000/00000/10001/10001/10101/10101/01010','x':'00000/00000/10001/01010/00100/01010/10001',
+'y':'00000/10001/10001/10001/01111/00001/01110','z':'00000/00000/11111/00010/00100/01000/11111',
+' ':'000/000/000/000/000/000/000','-':'00000/00000/00000/11111/00000/00000/00000',
+'.':'0/0/0/0/0/0/1',',':'00/00/00/00/00/01/10',':':'0/0/1/0/0/1/0','!':'1/1/1/1/1/0/1',
+'?':'01110/10001/00010/00100/00100/00000/00100'
+}
+def text_width(s,z=1):
+    return sum((len(DICT[c].split('/')[0])+1)*z for c in s)-z
+def text(im,x,y,s,z=1,threshold=16):
+    d=ImageDraw.Draw(im)
+    # Ordered 4x4 threshold produces discrete black/white text reveals.
+    matrix=((0,8,2,10),(12,4,14,6),(3,11,1,9),(15,7,13,5))
+    for char in s:
+        rows=DICT[char].split('/')
+        for ry,row in enumerate(rows):
+            for rx,v in enumerate(row):
+                if v=='1':
+                    for dx in range(z):
+                        for dy in range(z):
+                            px=x+rx*z+dx; py=y+ry*z+dy
+                            if matrix[py%4][px%4]<threshold:
+                                d.point((px,py),fill=1)
+        x+=(len(rows[0])+1)*z
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "assets"
-ASSETS.mkdir(exist_ok=True)
-STYLE = """<style>
-  .trace{stroke-dasharray:12 280;animation:signal 6s linear infinite;}
-  .trace-long{stroke-dasharray:7 370;animation:signal-long 8s linear infinite;}
-  .pulse{animation:pulse 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-  @keyframes signal{to{stroke-dashoffset:-292}}
-  @keyframes signal-long{to{stroke-dashoffset:-377}}
-  @keyframes pulse{0%,100%{opacity:.65;transform:scale(.86)}50%{opacity:1;transform:scale(1.1)}}
-  @media (prefers-reduced-motion:reduce){.trace,.trace-long,.pulse{animation:none!important}}
-  text{font-family:Arial,Helvetica,sans-serif}
-</style>"""
-def write(name,w,h,title,desc,content,defs=""):
-    src=f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="title description">\n<title id="title">{escape(title)}</title><desc id="description">{escape(desc)}</desc><defs>{defs}</defs>{STYLE}{content}</svg>'
-    (ASSETS/name).write_text(src, encoding="utf-8")
-def label(x,y,s,fill="#eef4ff",size=15,weight=400,extra=""):
-    return f'<text x="{x}" y="{y}" fill="{fill}" font-size="{size}" font-weight="{weight}" {extra}>{escape(s)}</text>'
-def ring(cx,cy,r,fill,stroke="#586a86",sw=1.2):
-    return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>'
-def rounded(x,y,w,h,r,fill,stroke="none",sw=1):
-    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>'
-def path(d,stroke,width=1.3,fill="none",extra=""):
-    return f'<path d="{d}" stroke="{stroke}" stroke-width="{width}" fill="{fill}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
-defs = """<linearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#202b44"/><stop offset=".48" stop-color="#152036"/><stop offset="1" stop-color="#101724"/></linearGradient>
-<linearGradient id="a" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#4d6de1"/><stop offset="1" stop-color="#a7d9ff"/></linearGradient>
-<linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#34486a"/><stop offset="1" stop-color="#1a273c"/></linearGradient>
-<radialGradient id="wash"><stop stop-color="#466fc6" stop-opacity=".3"/><stop offset="1" stop-color="#152036" stop-opacity="0"/></radialGradient>
-<filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000b1c" flood-opacity=".5"/></filter>"""
-hero=rounded(1,1,958,302,24,"url(#hero)","#354763")+ '<ellipse cx="730" cy="145" rx="265" ry="140" fill="url(#wash)"/>'
-# abstract project pathways, not actual telemetry
-hero += '<g opacity=".42">'+''.join(path(f'M {x} 286 L {x+210} 54','#506381',.7) for x in range(420,860,38))+''.join(path(f'M {x} 56 L {x+130} 287','#465978',.7) for x in range(430,800,44))+'</g>'
-hero += '<g opacity=".8">' + path('M 619 149 C 651 149 648 97 681 97 L 733 97 C 762 97 759 148 788 148 H 875','#577495',2)+path('M 619 167 C 655 167 652 202 690 202 H 805 C 833 202 832 180 866 180','#546e91',2)+path('M 665 61 V 104 Q 665 118 681 118 H 729','#496889',2)+ '</g>'
-for d,cl,col in [('M 619 149 C 651 149 648 97 681 97 L 733 97 C 762 97 759 148 788 148 H 875','trace','#a5c9ff'),('M 619 167 C 655 167 652 202 690 202 H 805 C 833 202 832 180 866 180','trace-long','#d9aa7f')]:
-    hero+=path(d,col,3,extra=f'class="{cl}"')
-# layered angular, matte studio module with cool edge band
-hero += '<g filter="url(#shadow)">'+path('M 699 114 L 763 86 L 829 114 L 763 144 Z','#7d99c4',1.2,'url(#metal)')+path('M 699 114 V 170 L 763 200 V 144 Z','#526e96',1.2,'#233650')+path('M 763 144 V 200 L 829 170 V 114 Z','#5577aa',1.2,'#17263c')+path('M 709 116 L 763 92 L 819 116 L 763 140 Z','#a7c5f3',1.4,'#45669a')+'</g>'
-hero += path('M 739 116 L 763 105 L 788 116 L 763 127 Z','#b4d6ff',1.2,'#29446c') + path('M 716 154 L 749 170 M 716 162 L 749 178','#7296cf',1.2)+path('M 775 165 L 815 146','#759be2',1.6)
-for cx,cy,co in [(619,149,'#91bdff'),(619,167,'#d9aa7f'),(875,148,'#91bdff'),(866,180,'#d9aa7f'),(665,61,'#829dc9')]:
-    hero+=ring(cx,cy,6,'#17263b','#7293c5',1.2)+ring(cx,cy,2.6,co,co,.5)
-hero += '<ellipse cx="764" cy="146" rx="150" ry="51" transform="rotate(-22 764 146)" fill="none" stroke="#a2b9e0" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="3 7"/>'
-hero += '<circle class="pulse" cx="815" cy="146" r="5" fill="#b4d8ff"/>'
-# typographic area held clear of artwork
-hero += label(42,54,"DEVELOPER / CREATIVE TECHNOLOGIST","#adc1dd",12,700,'letter-spacing="2"')
-hero += label(40,122,"Sushant","#f2f6ff",60,700,'letter-spacing="-2.1"')
-hero += label(40,182,"Revankar","#f2f6ff",60,700,'letter-spacing="-2.1"')
-hero += label(43,224,"Graphics. Systems. Open source.","#c2d3ee",19,400)
-hero += path('M43 261 H 289','#789ce0',1.5) + label(43,280,"BUILD  /  INSPECT  /  IMPROVE","#adc1dd",11,700,'letter-spacing="2"')
-hero += label(759,265,'SYSTEMS IN MOTION','#9aaccc',10,700,'letter-spacing="1.4" text-anchor="middle"')
-write('studio.svg',960,304,'Sushant Revankar','Decorative circuit diagram with softly moving signals around a three-dimensional geometric module.',hero,defs)
-(ASSETS/'studio-still.svg').write_text((ASSETS/'studio.svg').read_text(encoding='utf-8').replace(STYLE, '<style>text{font-family:Arial,Helvetica,sans-serif}</style>'), encoding='utf-8')
+def pixelpath(im):
+    parts=[]
+    pix=im.load()
+    active={}
+    for y in range(im.height+1):
+        runs=set()
+        x=0
+        while y<im.height and x<im.width:
+            if not pix[x,y]:
+                x+=1; continue
+            start=x
+            while x<im.width and pix[x,y]:
+                x+=1
+            runs.add((start,x-start))
+        for (x,n),top in sorted(active.items()):
+            if (x,n) not in runs:
+                parts.append(f'M{x} {top}h{n}v{y-top}h-{n}z')
+                del active[(x,n)]
+        for run in sorted(runs):
+            active.setdefault(run,y)
+    return ''.join(parts)
 
-# Individual project strips. No text/data claims rely on raster/graphic.
-cards=[
-    ("splatfield.svg","Splatfield","Gaussian scene studio","#b9acf6","#28223d","#6557a7","RENDER / EDIT / COMPARE","splat"),
-    ("prefill.svg","Prefill Lab","Inference digital twin","#9cd1ee","#182d42","#4586b9","SCHEDULE / MODEL / SIZE","prefill"),
-    ("nemo.svg","NEMO-JUDGE","Evidence-driven repository review","#c8e2a9","#213b30","#71965f","TRACE / VERIFY / REVIEW","nemo"),
-    ("waymark.svg","Waymark Navigator","Inspectable local web navigation","#f5d5ad","#442e25","#b88a56","DISCOVER / PLAN / AUDIT","waymark")
-]
-for fn,title,desc,accent,bg,mid,caption,kind in cards:
-    # matte strip, with distinct icon compositions instead of interchangeable symbols
-    card=rounded(1,1,958,141,18,bg,mid)
-    card+=rounded(22,19,7,105,3,accent)
-    card+=label(49,55,title,'#f4f6fb',30,700,'letter-spacing="-.8"')+label(51,83,desc,'#e1e6f0',17,400)
-    card+=label(51,114,caption,accent,11,700,'letter-spacing="1.3"')
-    card+=path('M 530 20 V 122',mid,1)
-    if kind=="splat":
-        # a hand-drawn field sampled deterministically; outlines and ellipse positions only
-        card+=path('M 550 103 L 680 35 L 920 76 L 790 128 Z',mid,1)
-        for row in range(5):
-            card+=path(f'M {557+row*25} {100-row*13} L {795+row*25} {124-row*10}',mid,.6)
-        for i in range(14):
-            x=575+i*24
-            y=75+18*sin(i*.81)
-            for k in range(3):
-                card+=f'<ellipse cx="{x+3*k}" cy="{y+k*7-7}" rx="{8+k*3}" ry="{3+k*.8}" transform="rotate({(-1)**i*22} {x} {y})" fill="{accent}" fill-opacity="{.26+k*.15}"/>'
-        card+=ring(716,67,16,"none",accent,1.3)+path('M 697 67 H 735 M716 48 V86',accent,.9)
-    elif kind=="prefill":
-        for i,y in enumerate([31,69,107]):
-            card+=path(f'M 560 {y} H 918',mid,2)
-            for j in range(4):
-                x=573+j*29+(i%2)*12
-                card+=rounded(x,y-8,21,16,4,accent if j<2 else mid)
-            card+=rounded(737,y-10,49,20,5,mid,accent,.7)
-            for j in range(4):
-                card+=rounded(807+j*23,y-6,16,12,3,accent if j==i else mid)
-        card+=path('M 712 31 V 107 M796 31 V107',accent,1.1,extra='stroke-dasharray="3 4"')
-    elif kind=="nemo":
-        card+=rounded(565,21,104,100,9,"#192b25",mid)
-        card+=path('M 583 41 H 650 M 583 53 H 632 M583 66 H648 M583 79 H621 M583 92 H643',accent,2.1)
-        for y in [43,72,102]:
-            d=f'M 669 {y} H 740 Q 750 {y} 750 72 H 805'
-            card+=path(d,mid,1.7)
-        card+=rounded(803,41,116,62,11,"#192b25",accent,1.3)
-        card+=path('M 821 61 H 901 M821 73 H 880 M821 85 H 892',accent,2)
-        for y in [43,72,102]: card+=ring(669,y,3,accent,accent,.5)
+def canvas():
+    return Image.new('1',(W,H),0)
+
+def draw_base():
+    im=canvas(); d=ImageDraw.Draw(im)
+    # Top identity: deliberately compact, not centered.
+    text(im,12,10,'Sushant R Revankar',2)
+    text(im,12,30,'RV College of Engineering')
+    text(im,12,41,'Second-year CSE')
+    text(im,12,53,'Art and technology are more fun together.')
+    # Fine pixel rule; ends in a little hand-built square.
+    d.line((12,65,304,65),fill=1);d.rectangle((306,63,309,67),outline=1)
+    # Isometric floor tile and distant workshop: white stipple, no gray pixels.
+    for y in range(146,165,4):
+        for x in range(25+(y-146)*2,295-(y-146)*2,8):
+            d.point((x,y),fill=1)
+    # Desk, bevel, legs, and neatly routed cables.
+    d.polygon([(54,126),(123,126),(145,137),(76,137)],outline=1,fill=0)
+    d.line([(54,126),(76,137),(76,140),(145,140),(145,137)],fill=1)
+    d.line([(54,126),(54,130),(76,140)],fill=1)
+    for x in (81,138):
+        d.line((x,140,x,155),fill=1,width=2)
+        d.line((x-1,155,x+2,155),fill=1)
+    # Stool, slim outlined frame.
+    d.rectangle((32,138,48,140),outline=1)
+    d.line((36,141,35,158),fill=1,width=2);d.line((45,141,48,158),fill=1,width=2)
+    # Sitting maker silhouette, hair and headphones. Hand-crafted 1-bit linework.
+    # Body with angled sleeve and torso.
+    d.polygon([(41,104),(49,105),(57,112),(61,123),(55,132),(36,132),(32,119),(35,109)],outline=1,fill=0)
+    for y in range(112,130,2):
+        for x in range(35,42,2):
+            if x<39 or y%4==0: d.point((x,y),fill=1)
+    d.line([(49,106),(46,112),(45,117)],fill=1)
+    # Legs and boots (clear seated posture).
+    d.polygon([(37,132),(52,132),(65,137),(64,142),(60,144),(49,140),(42,141),(36,139)],outline=1,fill=0)
+    d.polygon([(58,141),(65,141),(63,153),(70,153),(73,157),(71,159),(57,159),(55,156),(58,151)],outline=1,fill=0)
+    d.polygon([(44,140),(50,142),(49,153),(54,156),(52,159),(40,159),(39,156),(44,152)],outline=1,fill=0)
+    d.line((58,157,71,157),fill=1)
+    # Head, nose and sweeping hair. Eye is rendered in changing frame.
+    d.polygon([(33,83),(38,77),(50,77),(57,82),(59,90),(60,93),(57,96),(56,101),(49,105),(41,104),(34,100),(31,93)],outline=1,fill=0)
+    d.polygon([(32,83),(37,78),(49,78),(55,83),(54,87),(48,85),(44,88),(40,85),(36,90),(32,89)],fill=1)
+    # Hairline texture and iris/glasses frame.
+    d.line([(36,91),(36,100),(41,103)],fill=1,width=2)
+    d.line([(39,84),(42,80),(47,80)],fill=0)
+    d.rectangle((46,88,54,94),outline=1)
+    d.line((54,91,58,91),fill=1)
+    d.point((53,99),fill=1);d.point((54,99),fill=1)
+    # Headphone band and pad.
+    d.line([(32,89),(30,84),(35,78),(43,76)],fill=1)
+    d.rectangle((29,90,34,97),outline=1,fill=0);d.line((31,92,31,95),fill=1)
+    # Computer screen angled on desk. Physical frame and keys.
+    d.polygon([(96,96),(130,89),(136,113),(102,121)],outline=1,fill=0)
+    d.polygon([(99,98),(128,92),(132,111),(104,117)],outline=1,fill=0)
+    d.polygon([(102,121),(136,113),(145,123),(111,131)],outline=1,fill=0)
+    for y in (120,123,126):
+        for x in range(110,135,5): d.point((x,y-(x-110)//5),fill=1)
+    d.line((114,128,124,126),fill=1)
+    # Pencil sketch notebook and compact coffee cup.
+    d.polygon([(70,122),(89,119),(100,124),(81,128)],outline=1)
+    d.line((80,123,88,122),fill=1);d.line((82,125,92,123),fill=1)
+    d.rectangle((86,108,93,118),outline=1);d.arc((91,110,98,116),270,90,fill=1)
+    d.line((86,107,93,107),fill=1)
+    # Cabled link from computer to the sculpture's carefully authored board.
+    d.line([(136,106),(157,106),(157,149),(183,149)],fill=1)
+    d.line([(140,110),(153,110),(153,153),(183,153)],fill=1)
+    for x,y in [(157,106),(157,149),(153,110),(153,153)]: d.rectangle((x-1,y-1,x+1,y+1),fill=1)
+    # Isometric base (solder pads / traces), schematic, not a generic frame.
+    d.polygon([(171,140),(228,116),(295,140),(238,166)],outline=1,fill=0)
+    d.polygon([(171,140),(171,145),(238,172),(295,146),(295,140),(238,166)],outline=1,fill=0)
+    d.line((238,166,238,172),fill=1)
+    for x in range(178,231,5): d.point((x,145+(x-178)*4//10),fill=1)
+    for x in range(245,290,5): d.point((x,166-(x-245)*4//10),fill=1)
+    # Base circuitry flows in right angles and provides open space.
+    for trace in [[(181,140),(203,140),(203,146),(217,146)],[(194,132),(216,132),(216,144)],[(285,140),(269,140),(269,146),(255,146)],[(271,133),(249,133),(249,144)],[(219,151),(229,154),(244,154),(255,149)]]:
+        d.line(trace,fill=1)
+        for x,y in (trace[0],trace[-1]): d.rectangle((x-1,y-1,x+1,y+1),outline=1)
+    d.polygon([(218,137),(234,130),(251,137),(235,144)],fill=0,outline=1)
+    d.line([(218,137),(218,140),(235,147),(251,140),(251,137)],fill=1)
+    for x,y in [(180,138),(205,127),(277,135),(236,157),(257,154)]: d.rectangle((x-1,y-1,x+1,y+1),outline=1)
+    # Below the scene, a terminal-like dotted section boundary.
+    for x in range(12,309,3): d.point((x,178),fill=1)
+    return im
+
+def frame(step):
+    """24 discrete moments. Sediment of ideas compiles into a flower with circuit stems."""
+    im=canvas(); d=ImageDraw.Draw(im)
+    # Blink and posture: small changes, not a whole-image flash.
+    if step in (6,7,19):
+        d.line((49,92,52,92),fill=1)
+    else: d.rectangle((50,90,51,92),fill=1)
+    # Right arm moves between notebook and laptop.
+    lift=0 if step%8<4 else 2
+    d.line([(52,111),(62,118-lift),(73,118-lift),(83,123-lift)],fill=1,width=2)
+    d.line([(54,115),(63,121-lift),(72,120-lift),(81,126-lift)],fill=1)
+    d.line((82,122-lift,91,118-lift),fill=1)
+    d.point((91,118-lift),fill=1)
+    # Laptop tiny glyphs animate as stylized code lines, not telemetry.
+    for i in range(3):
+        z=step%3
+        x=104+i*2
+        d.line((x,103+i*4,x+10+(z if i!=1 else 0),101+i*4),fill=1)
+    # Moving packet bits travel along cable on each cycle.
+    route=[(137,106),(143,106),(151,106),(157,106),(157,115),(157,125),(157,135),(157,146),(164,149),(175,149),(184,149),(195,143),(207,141),(219,137)]
+    for gap in (0,5):
+        px,py=route[(step+gap)%len(route)]
+        d.rectangle((px-1,py-1,px+1,py+1),fill=1)
+    # A small circuit sprout rises through material stages.
+    growth=min(step%12, 8)
+    if step>=12: growth=8
+    stem_y=137-3*growth
+    d.line((234,136,234,stem_y),fill=1,width=2)
+    if growth>=2:
+        d.line([(234,130),(221,122),(211,122)],fill=1)
+        d.line([(234,130),(247,122),(257,122)],fill=1)
+        for x,y in [(211,122),(257,122)]: d.rectangle((x-1,y-1,x+1,y+1),outline=1)
+    if growth>=4:
+        d.line([(234,119),(224,112),(216,112)],fill=1)
+        d.line([(234,119),(244,112),(252,112)],fill=1)
+    # Geometric blossom with angular petals, revealed from seed into intricate full design.
+    cy=110-max(0,growth-3)*3
+    cx=234
+    if growth<=2:
+        d.rectangle((cx-2,stem_y-4,cx+2,stem_y),outline=1)
     else:
-        pts=[(567,73),(635,28),(641,111),(718,63),(789,32),(798,110),(909,72)]
-        for a,b in [(0,1),(0,2),(1,3),(2,3),(3,4),(3,5),(4,6),(5,6),(1,2),(4,5)]:
-            x,y=pts[a];xx,yy=pts[b];card+=path(f'M{x} {y} L{xx} {yy}',mid,1.6)
-        card+=path('M567 73 L635 28 L718 63 L789 32 L909 72',accent,3)
-        for i,(x,y) in enumerate(pts):card+=ring(x,y,7,accent if i in [0,1,3,4,6] else bg,accent,1.2)
-    write(fn,960,143,title,desc+'; illustrative diagram, not live measurements.',card)
+        p=min(1.0,(growth-2)/6); rad=max(5,int(24*p))
+        # angular petals in eight octants, precise crisp pixel edges; flower becomes circuit sculpture
+        for k in range(8):
+            ang=k*pi/4
+            spread=0.31
+            q=[(cx,cy),(round(cx+rad*.58*cos(ang-spread)),round(cy+rad*.58*sin(ang-spread))),
+               (round(cx+rad*cos(ang)),round(cy+rad*sin(ang))),
+               (round(cx+rad*.58*cos(ang+spread)),round(cy+rad*.58*sin(ang+spread)))]
+            d.polygon(q,outline=1,fill=0)
+            if growth>=7:
+                tx,ty=q[2];d.rectangle((tx-1,ty-1,tx+1,ty+1),fill=1)
+                if (k+step//3)%3==0:
+                    d.line((cx,cy,tx,ty),fill=1)
+        # Soldered center of flower: stepped gem with symmetric light cells.
+        d.polygon([(cx,cy-8),(cx+7,cy-4),(cx+7,cy+4),(cx,cy+8),(cx-7,cy+4),(cx-7,cy-4)],outline=1,fill=0)
+        d.line((cx-4,cy,cx+4,cy),fill=1);d.line((cx,cy-4,cx,cy+4),fill=1)
+        # orbit fragments / particles. These are small, spatially separated (no flashing).
+        if growth>=6:
+            for k in range(8):
+                a=(k*pi/4)+step*pi/24
+                px=round(cx+34*cos(a));py=max(70,round(cy+29*sin(a)))
+                d.point((px,py),fill=1)
+                if k%3==0: d.rectangle((px-1,py-1,px+1,py+1),outline=1)
+            # Two trace sprouts at left and right, visually connect the stage.
+            d.line([(214,123),(204,116),(198,116)],fill=1)
+            d.line([(254,123),(264,116),(270,116)],fill=1)
+    # Progress tick marks beside the sculpture carry motion, not numeric claims.
+    for k in range(6):
+        x=282; y=97+k*4
+        d.line((x,y,x+2+(k<growth//2)*3,y),fill=1)
+    return im
+
+QUOTES=['Curiosity is the first tool.','A little logic. A little magic.','Think in systems. Dream in pixels.']
+def quote_frame(index,step):
+    im=canvas()
+    line=QUOTES[index]
+    threshold=[4,8,12,16,16,16,16,16,16,16,12,8,4][step]
+    text(im,(W-text_width(line))//2,184,line,threshold=threshold)
+    return im
+def mobile_base(base):
+    im=Image.new('1',(W,272),0)
+    text(im,12,10,'Sushant R Revankar',2)
+    text(im,12,31,'RV College of Engineering',2)
+    text(im,12,51,'Second-year CSE',2)
+    text(im,12,74,'Art and technology are',2)
+    text(im,12,92,'more fun together.',2)
+    im.paste(base.crop((0,62,W,H)),(0,112))
+    return im
+
+def mobile_scene(step):
+    out=Image.new('1',(W,272),0)
+    out.paste(frame(step),(0,50))
+    return out
+
+def mobile_quote(index,step):
+    im=Image.new('1',(W,272),0)
+    phrases=[('Curiosity is','the first tool.'),('A little logic.','A little magic.'),('Think in systems.','Dream in pixels.')]
+    visibility=[4,8,12,16,16,16,16,16,16,16,12,8,4][step]
+    for i,phrase in enumerate(phrases[index]):
+        text(im,(W-text_width(phrase,2))//2,234+i*17,phrase,2,threshold=visibility)
+    return im
+
+def svg_doc(base,animated,mobile=False):
+    title='Sushant R Revankar'
+    desc='RV College of Engineering. Second-year CSE. Art and technology are more fun together. A pixel maker at a workstation grows a geometric circuit flower. Curiosity is the first tool. A little logic. A little magic. Think in systems. Dream in pixels.'
+    height=base.height
+    scene=mobile_scene if mobile else frame
+    quote=mobile_quote if mobile else quote_frame
+    if mobile:
+        # Keep the lower quote region distinct; clear the copied desktop quote space.
+        ImageDraw.Draw(base).rectangle((0,230,W-1,height-1),fill=0)
+    start=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W*3}" height="{height*3}" shape-rendering="crispEdges" role="img" aria-labelledby="title description"><title id="title">{escape(title)}</title><desc id="description">{escape(desc)}</desc><rect width="{W}" height="{height}" fill="#000000"/>'
+    if not animated:
+        return start+f'<path fill="#ffffff" d="{pixelpath(base)}"/><path fill="#ffffff" d="{pixelpath(scene(17))}"/><path fill="#ffffff" d="{pixelpath(quote(0,3))}"/></svg>\n'
+    # Only one binary frame visible at a time. No fade via alpha.
+    # Each stage is 500 ms. Text is a separate stepped 300ms slideshow.
+    styles=['.scene,.thought{visibility:hidden}', '.scene{animation:scene 12s steps(1,end) infinite}', '.thought{animation:thought 11.7s steps(1,end) infinite}',
+       '@keyframes scene{0%{visibility:visible}4.166667%{visibility:hidden}100%{visibility:hidden}}',
+       '@keyframes thought{0%{visibility:visible}2.564103%{visibility:hidden}100%{visibility:hidden}}',
+       '@media(prefers-reduced-motion:reduce){.scene,.thought{animation:none!important;visibility:hidden}.stillscene,.stillthought{visibility:visible}}']
+    parts=[start,'<style>'+''.join(styles)+'</style>',f'<path fill="#ffffff" d="{pixelpath(base)}"/>']
+    for i in range(24):
+        delay=-(24-i)*.5 if i else 0
+        # No layout transform, scale interpolation or opacity.
+        parts.append(f'<path class="scene{" stillscene" if i==17 else ""}" style="animation-delay:{delay:g}s" visibility="hidden" fill="#ffffff" d="{pixelpath(scene(i))}"/>')
+    unique={}
+    refs=[]
+    for j in range(39):
+        d=pixelpath(quote(j//13,j%13))
+        unique.setdefault(d,len(unique))
+        refs.append(unique[d])
+    parts.append('<defs>'+''.join(f'<path id="q{i}" d="{d}"/>' for d,i in unique.items())+'</defs>')
+    for j,ref in enumerate(refs):
+        delay=-(39-j)*.3 if j else 0
+        parts.append(f'<use class="thought{" stillthought" if j==3 else ""}" style="animation-delay:{delay:g}s" visibility="hidden" fill="#ffffff" href="#q{ref}"/>')
+    return ''.join(parts)+'</svg>\n'
+
+if __name__=='__main__':
+    (R/'assets').mkdir(exist_ok=True)
+    base=draw_base()
+    (R/'assets'/'pixel-studio.svg').write_text(svg_doc(base,True),encoding='utf-8')
+    (R/'assets'/'pixel-studio-still.svg').write_text(svg_doc(base,False),encoding='utf-8')
+    (R/'assets'/'pixel-studio-mobile.svg').write_text(svg_doc(mobile_base(base),True,True),encoding='utf-8')
+    (R/'assets'/'pixel-studio-mobile-still.svg').write_text(svg_doc(mobile_base(base),False,True),encoding='utf-8')
+    # Local exact pixel proof, not committed to the repo.
+    from PIL import ImageChops
+    image=ImageChops.lighter(ImageChops.lighter(base,frame(17)),quote_frame(0,3))
+    image.resize((W*3,H*3),Image.Resampling.NEAREST).save(R/'still-preview.png')
+
+    mobile=ImageChops.lighter(ImageChops.lighter(mobile_base(base),mobile_scene(17)),mobile_quote(0,3))
+    mobile.resize((W*2,272*2),Image.Resampling.NEAREST).save(R/'mobile-preview.png')

@@ -1,3 +1,5 @@
-# Profile visual system
+# Monochrome pixel studio
 
-A precise studio identity rather than a dashboard. A deep graphite hero with large off-white type sits beside a continuous technical diagram. Indigo, icy blue and amber distinguish illustrative signals; brighter accents only carry attention. The portfolio uses compact, individual diagrams grounded in each actual project. Native Markdown carries every substantive claim, so visitors using text or small screens miss no content. Motion is limited to slow illustrative signal traces; reduced-motion leaves a fully readable still frame. No status counters or external resources.
+The profile README is one solid black, authored one-bit canvas. Pure white 5×7 bitmap lettering, pixel-level silhouettes and discrete frames only. No gradients, opacity effects, colored graphics, external images, project list or separate prose. The animated scene depicts a small maker turning an idea into a geometric circuit bloom. Three short thoughts are revealed through a binary dither rather than gray fading.
+
+The reduced-motion source uses the same composed still artwork. All identity and text are in the image's descriptive alt. GitHub's surrounding interface remains its own theme.
