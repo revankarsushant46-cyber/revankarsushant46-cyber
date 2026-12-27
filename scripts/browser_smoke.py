@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as temp:
     path=Path(temp)/'preview.html';path.write_text(doc)
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True)
-        cases=[('desktop',1120,940,'no-preference','after-midnight.gif'),('mobile',390,900,'no-preference','after-midnight-mobile.gif'),('desktop-still',1120,940,'reduce','after-midnight-still.png'),('mobile-still',390,900,'reduce','after-midnight-mobile-still.png')]
+        cases=[('desktop',1120,940,'no-preference','after-midnight-cloud.gif'),('mobile',390,900,'no-preference','after-midnight-cloud-mobile.gif'),('desktop-still',1120,940,'reduce','after-midnight-cloud-still.png'),('mobile-still',390,900,'reduce','after-midnight-cloud-mobile-still.png')]
         for name,w,h,motion,expected in cases:
             page=browser.new_page(viewport={'width':w,'height':h},reduced_motion=motion)
             req=[];errs=[]

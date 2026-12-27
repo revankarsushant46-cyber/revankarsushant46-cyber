@@ -16,7 +16,7 @@ assert end==16000
 times=[0,750,2750,4250,6250,8750,10250,11250,13250,15250]
 for mobile in (False,True):
     suffix='-mobile' if mobile else ''
-    im=Image.open(root/'assets'/f'after-midnight{suffix}.gif')
+    im=Image.open(root/'assets'/f'after-midnight-cloud{suffix}.gif')
     assert im.size==tuple(v*2 for v in dimensions(mobile)) and im.info['loop']==0
     assert 100<=im.n_frames<=160
     first=im.convert('RGB');last=None;elapsed=0;maximum=0;found=set();parity=[]
@@ -38,7 +38,7 @@ for mobile in (False,True):
     assert elapsed==16000 and maximum<=300,(elapsed,maximum)
     assert found==set(times) and len(set(parity))==len(times)
     assert last is not None and first.tobytes()==last.tobytes()
-    still=Image.open(root/'assets'/f'after-midnight{suffix}-still.png').convert('RGB')
+    still=Image.open(root/'assets'/f'after-midnight-cloud{suffix}-still.png').convert('RGB')
     assert still.size==im.size
     assert still.tobytes()==scene(7,mobile).resize(im.size,Image.Resampling.NEAREST).convert('RGB').tobytes()
     print('PASS',suffix or 'desktop',im.n_frames,'encoded frames, exactly 16s, maximum pause',maximum,'ms, ten exact moments and matching first/last frame')
