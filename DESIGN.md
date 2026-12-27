@@ -1,0 +1,3 @@
+# Profile visual system
+
+A precise studio identity rather than a dashboard. A deep graphite hero with large off-white type sits beside a continuous technical diagram. Indigo, icy blue and amber distinguish illustrative signals; brighter accents only carry attention. The portfolio uses compact, individual diagrams grounded in each actual project. Native Markdown carries every substantive claim, so visitors using text or small screens miss no content. Motion is limited to slow illustrative signal traces; reduced-motion leaves a fully readable still frame. No status counters or external resources.
