@@ -1,4 +1,4 @@
-name: Profile artwork
+name: Profile film
 
 on:
   pull_request:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check reproducible one-bit art
+      - name: Recreate and validate one-bit 20-second film
         run: |
           pip install Pillow==13.0.0
           python scripts/build_assets.py
@@ -27,10 +27,10 @@ jobs:
         run: |
           pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
-      - name: Render and verify exact responsive pixel artwork
+      - name: Check actual film playback and responsive picture sources
         run: python scripts/browser_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pixel-profile-captures
+          name: last-signal-browser-captures
           path: browser-captures/
