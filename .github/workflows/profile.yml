@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Recreate and validate one-bit 20-second film
+      - name: Recreate and validate one-bit 16-second film
         run: |
           pip install Pillow==13.0.0
           python scripts/build_assets.py
@@ -32,5 +32,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: last-signal-browser-captures
+          name: after-midnight-browser-captures
           path: browser-captures/

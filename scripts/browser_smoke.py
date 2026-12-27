@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as temp:
     path=Path(temp)/'preview.html';path.write_text(doc)
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True)
-        cases=[('desktop',1120,940,'no-preference','last-signal.gif'),('mobile',390,900,'no-preference','last-signal-mobile.gif'),('desktop-still',1120,940,'reduce','last-signal-still.png'),('mobile-still',390,900,'reduce','last-signal-mobile-still.png')]
+        cases=[('desktop',1120,940,'no-preference','after-midnight.gif'),('mobile',390,900,'no-preference','after-midnight-mobile.gif'),('desktop-still',1120,940,'reduce','after-midnight-still.png'),('mobile-still',390,900,'reduce','after-midnight-mobile-still.png')]
         for name,w,h,motion,expected in cases:
             page=browser.new_page(viewport={'width':w,'height':h},reduced_motion=motion)
             req=[];errs=[]
@@ -30,15 +30,15 @@ with tempfile.TemporaryDirectory() as temp:
                 assert a!=b
                 # Verify multiple later cinematic beats in actual browser playback;
                 # the exact decoded timecode/content parity is checked by verify.py.
-                page.wait_for_timeout(5000)
-                repair=im.screenshot();assert repair!=a and repair!=b
-                page.screenshot(path=str(out/f'{name}-repair.png'),full_page=True)
-                page.wait_for_timeout(8000)
-                station=im.screenshot();assert station!=repair
-                page.screenshot(path=str(out/f'{name}-station.png'),full_page=True)
-                page.wait_for_timeout(3500)
-                finale=im.screenshot();assert finale!=station
-                page.screenshot(path=str(out/f'{name}-finale.png'),full_page=True)
+                page.wait_for_timeout(4000)
+                midnight=im.screenshot();assert midnight!=a and midnight!=b
+                page.screenshot(path=str(out/f'{name}-midnight.png'),full_page=True)
+                page.wait_for_timeout(6000)
+                working=im.screenshot();assert working!=midnight
+                page.screenshot(path=str(out/f'{name}-work.png'),full_page=True)
+                page.wait_for_timeout(3000)
+                late=im.screenshot();assert late!=working
+                page.screenshot(path=str(out/f'{name}-late.png'),full_page=True)
             assert not errs and not any(u.startswith(('http:','https:')) for u in req)
             page.screenshot(path=str(out/f'{name}.png'),full_page=True)
             print('PASS',name,'expected responsive source, no overflow, motion mode, no external requests')
