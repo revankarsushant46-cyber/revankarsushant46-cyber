@@ -16,9 +16,9 @@ assert end==16000
 times=[0,750,2750,4250,6250,8750,10250,11250,13250,15250]
 for mobile in (False,True):
     suffix='-mobile' if mobile else ''
-    im=Image.open(root/'assets'/f'after-midnight-cloud{suffix}.gif')
+    im=Image.open(root/'assets'/f'after-midnight-flight{suffix}.gif')
     assert im.size==tuple(v*2 for v in dimensions(mobile)) and im.info['loop']==0
-    assert 100<=im.n_frames<=160
+    assert 260<=im.n_frames<=320
     first=im.convert('RGB');last=None;elapsed=0;maximum=0;found=set();parity=[]
     rect=(0,0,840,(91 if mobile else 75)*2)
     identity=first.crop(rect)
@@ -35,10 +35,19 @@ for mobile in (False,True):
                 assert frame.tobytes()==expected.tobytes(),(suffix,beat,intended)
                 found.add(beat);parity.append(frame.tobytes())
         elapsed+=delay;last=frame
-    assert elapsed==16000 and maximum<=300,(elapsed,maximum)
+    assert elapsed==16000 and maximum<=150,(elapsed,maximum)
     assert found==set(times) and len(set(parity))==len(times)
     assert last is not None and first.tobytes()==last.tobytes()
-    still=Image.open(root/'assets'/f'after-midnight-cloud{suffix}-still.png').convert('RGB')
+    still=Image.open(root/'assets'/f'after-midnight-flight{suffix}-still.png').convert('RGB')
     assert still.size==im.size
     assert still.tobytes()==scene(7,mobile).resize(im.size,Image.Resampling.NEAREST).convert('RGB').tobytes()
     print('PASS',suffix or 'desktop',im.n_frames,'encoded frames, exactly 16s, maximum pause',maximum,'ms, ten exact moments and matching first/last frame')
+from build_assets import pose
+samples=[pose(i/FPS) for i in range(len(DELAY))]
+assert min(x[2] for x in samples)<-.95 and max(x[2] for x in samples)>.95
+assert min(x[3] for x in samples)<.8 and max(x[3] for x in samples)>1.2
+assert max(abs(x[4]) for x in samples)>25
+assert max(x[5] for x in samples)>150 and min(x[5] for x in samples)<-150
+assert sum(not x[7] for x in samples)>=80
+assert abs(samples[0][0]-samples[-1][0])<1 and abs(samples[0][1]-samples[-1][1])<1
+print('PASS choreography: front/back depth, bank, reverse bursts, and deliberate hover intervals')
