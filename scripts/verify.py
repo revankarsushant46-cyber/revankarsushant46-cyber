@@ -7,8 +7,9 @@ root = Path(__file__).resolve().parents[1]
 readme = (root / 'README.md').read_text()
 images = re.findall(r'<img\s+src="([^"]+)"[^>]*alt="([^"]+)"', readme)
 assets = sorted((root / 'assets').glob('*.svg'))
-assert len(images) == len(assets) == 5
-assert {p for p, alt in images} == {str(p.relative_to(root)) for p in assets}
+assert len(images) == 5 and len(assets) == 6
+assert '<source media="(prefers-reduced-motion: reduce)" srcset="assets/studio-still.svg"' in readme
+assert {p for p, alt in images} | {'assets/studio-still.svg'} == {str(p.relative_to(root)) for p in assets}
 assert all(alt.strip() for _, alt in images)
 svg = '{http://www.w3.org/2000/svg}'
 allowed = {'svg','title','desc','defs','style','linearGradient','radialGradient','stop','filter','feDropShadow','g','path','ellipse','circle','rect','text'}
@@ -31,7 +32,10 @@ for p in assets:
             for ref in re.findall(r'url\(#([^)]*)\)', v):
                 assert ref in ids
     st=t.find(svg+'style').text
-    assert 'prefers-reduced-motion' in st
+    if p.name == 'studio-still.svg':
+        assert 'animation' not in st and '@keyframes' not in st
+    else:
+        assert 'prefers-reduced-motion' in st
     assert '@import' not in st
 assert 'http://' not in readme
 urls = re.findall(r'https://[^\s)"><]+',readme)

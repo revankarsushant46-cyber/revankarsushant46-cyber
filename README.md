@@ -1,4 +1,7 @@
-<img src="assets/studio.svg" width="100%" alt="Sushant Revankar — engineering tools, creative systems, and open source. Illustrative animated signal network." />
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/studio-still.svg" />
+  <img src="assets/studio.svg" width="100%" alt="Sushant Revankar — engineering tools, creative systems, and open source. Illustrative animated signal network." />
+</picture>
 
 I'm a computer science engineering student interested in the intersection of **graphics, AI infrastructure and developer tools**. I enjoy building systems that make complex behaviour visible, measurable and easier to work with.
 

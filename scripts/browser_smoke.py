@@ -13,7 +13,7 @@ template = """<!doctype html><meta charset="utf-8"><meta name="viewport" content
 body{background:#fff;color:#1f2328;font:16px/1.55 Arial,sans-serif;margin:0}.view{max-width:896px;padding:24px;margin:auto}img{width:100%;height:auto;display:block;margin:16px 0}h2{margin-top:28px;border-bottom:1px solid #d1d9e0}p{margin:10px 0 20px}@media(prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}h2{border-color:#30363d}}</style>
 <div class="view">"""
 import html
-template += f'<img src="{(root/imgs[0][0]).as_uri()}" alt="{html.escape(imgs[0][1],quote=True)}"><p>Graphics, AI infrastructure and developer tools.</p><h2>Selected work</h2>'
+template += f'<picture><source media="(prefers-reduced-motion: reduce)" srcset="{(root/"assets/studio-still.svg").as_uri()}"><img src="{(root/imgs[0][0]).as_uri()}" alt="{html.escape(imgs[0][1],quote=True)}"></picture><p>Graphics, AI infrastructure and developer tools.</p><h2>Selected work</h2>'
 for src, alt in imgs[1:]:
     template += f'<img src="{(root/src).as_uri()}" alt="{html.escape(alt,quote=True)}"><p>{html.escape(alt)}</p>'
 template += '</div>'
@@ -34,6 +34,8 @@ with tempfile.TemporaryDirectory() as tmp:
             assert len(result)==5 and all(x['width']==960 and 0<x['visible']<=dim['width'] for x in result)
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             first=page.locator('img').first
+            expected = 'studio-still.svg' if reduced == 'reduce' else 'studio.svg'
+            assert first.evaluate('(e) => e.currentSrc').endswith(expected), 'Picture must select the appropriate motion asset'
             initial=first.screenshot()
             page.wait_for_timeout(700)
             second=first.screenshot()

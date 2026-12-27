@@ -52,6 +52,7 @@ hero += label(43,224,"Graphics. Systems. Open source.","#c2d3ee",19,400)
 hero += path('M43 261 H 289','#789ce0',1.5) + label(43,280,"BUILD  /  INSPECT  /  IMPROVE","#adc1dd",11,700,'letter-spacing="2"')
 hero += label(759,265,'SYSTEMS IN MOTION','#9aaccc',10,700,'letter-spacing="1.4" text-anchor="middle"')
 write('studio.svg',960,304,'Sushant Revankar','Decorative circuit diagram with softly moving signals around a three-dimensional geometric module.',hero,defs)
+(ASSETS/'studio-still.svg').write_text((ASSETS/'studio.svg').read_text(encoding='utf-8').replace(STYLE, '<style>text{font-family:Arial,Helvetica,sans-serif}</style>'), encoding='utf-8')
 
 # Individual project strips. No text/data claims rely on raster/graphic.
 cards=[
